@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>QuizPro — Versi 1.0</title>
+  <meta name="description" content="Aplikasi kuis mobile-first: 100 soal, level, timer, dialog konfirmasi, riwayat & grafik." />
+  <style>
+    :root{--bg:#040617;--card:#0b1220;--muted:#97a6c2;--accent:#2563eb;--good:#16a34a;--warn:#f59e0b;--bad:#ef4444;--glass:rgba(255,255,255,0.03);--radius:14px}
+    *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial}
+    html,body{height:100%;background:linear-gradient(180deg,var(--bg),#030414);color:#e6eef8}
+    .device{width:420px;max-width:96vw;margin:18px auto;border-radius:20px;background:linear-gradient(180deg,#071025,#05101a);box-shadow:0 12px 40px rgba(2,6,23,0.7);overflow:hidden;border:1px solid rgba(255,255,255,0.03)}
+    header{display:flex;align-items:center;gap:12px;padding:14px}
+    .logo{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#0ea5a0);display:flex;align-items:center;justify-content:center;font-weight:800}
+    .title h1{font-size:16px;margin:0}
+    .title p{margin:4px 0 0;color:var(--muted);font-size:12px}
+    main{padding:14px}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);border-radius:12px;padding:12px;border:1px solid var(--glass);margin-bottom:12px}
+    .subjects{display:flex;gap:8px;flex-wrap:wrap}
+    .subject{flex:1 1 48%;padding:10px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,0.02);cursor:pointer}
+    .subject.active{box-shadow:0 10px 24px rgba(37,99,235,0.12);transform:translateY(-4px)}
+    .controls{display:flex;gap:8px;margin-top:10px}
+    .btn{flex:1;padding:10px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+    .question{font-weight:700;margin-bottom:8px}
+    .options{display:flex;flex-direction:column;gap:8px}
+    .option{padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:transparent;cursor:pointer;transition:transform .12s}
+    .option:active{transform:scale(.99)}
+    .option.selected{outline:2px solid rgba(37,99,235,0.18);box-shadow:0 8px 24px rgba(37,99,235,0.08)}
+    .meta{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--muted);font-size:13px}
+    #timer{font-weight:800}
+    /* modal dialog */
+    .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,0.6);backdrop-filter:blur(6px);z-index:200;opacity:0;pointer-events:none;transition:opacity .18s}
+    .modal.open{opacity:1;pointer-events:auto}
+    .dialog{background:linear-gradient(180deg,#0c1324,#07101a);padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);width:88%;max-width:360px;text-align:center}
+    .dialog h3{margin-bottom:8px}
+    .dialog p{color:var(--muted);margin-bottom:12px}
+    .dialog .dlg-actions{display:flex;gap:8px}
+    .dlg-btn{flex:1;padding:10px;border-radius:10px;border:none;cursor:pointer}
+    .dlg-btn.primary{background:var(--accent);color:#fff}
+    .dlg-btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+    /* chart and history */
+    #chart{width:100%;height:220px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);border:1px solid rgba(255,255,255,0.03)}
+    table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+    th,td{padding:8px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.03)}
+    th{color:var(--muted)}
+    /* responsive small */
+    @media(max-width:420px){.device{width:100vw;border-radius:0}}
+    select {
+  background-color: #1e2a38; /* warna gelap lembut */
+  color: #e0e6ed;           /* teks terang */
+  border: 1px solid #3b4a5a;
+  border-radius: 6px;
+  padding: 6px 10px;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  transition: background 0.3s, border 0.3s;
+}
+
+select:hover {
+  background-color: #25384d; /* sedikit lebih terang saat hover */
+  border-color: #4b6a8a;
+}
+
+option {
+  background-color: #1e2a38; /* warna gelap juga untuk daftar opsi */
+  color: #e0e6ed;
+}
+select:focus {
+  outline: none;
+  box-shadow: 0 0 5px #1abc9c;
+}
+
+/* Animasi klik untuk tombol Beranda */
+@keyframes pulseClick {
+  0% { transform: scale(1); box-shadow: 0 0 0 rgba(37,99,235,0); }
+  50% { transform: scale(0.95); box-shadow: 0 0 20px rgba(37,99,235,0.4); }
+  100% { transform: scale(1); box-shadow: 0 0 0 rgba(37,99,235,0); }
+}
+.btn.ghost.clicked {
+  animation: pulseClick 0.4s ease;
+}
+
+
+
+  </style>
+</head>
+<body>
+  <div class="device" role="application">
+    <header>
+      <div class="logo">
+  <img src="gambar2.png" alt="QuizPro Logo" style="width:100%;height:100%;border-radius:12px;object-fit:cover;">
+        </div>
+      <div class="title"><h1>QuizPro</h1><p>Siap memulai tantangan dengan waktu terbatas?</p></div>
+    </header>
+
+    <main>
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <h3 style="margin:0">Pilih Mata Pelajaran</h3>
+            <div style="color:var(--muted);font-size:12px">Total 100 soal — pilih level sebelum mulai</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn ghost" id="openHome">Beranda</button>
+          </div>
+        </div>
+        <div class="subjects" id="subjects"></div>
+        <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+          <label style="color:var(--muted);font-size:13px">Level:</label>
+          <select id="levelSelect" style="flex:1;padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.04);color:#fff">
+            <option value="all">Semua Level</option>
+            <option value="easy">Mudah</option>
+            <option value="med">Sedang</option>
+            <option value="hard">Sulit</option>
+          </select>
+          <label style="color:var(--muted);font-size:13px;margin-left:8px">Waktu/soal:</label>
+          <select id="timeSelect" style="padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.04);color:#fff">
+            <option value="15">15s</option>
+            <option value="20" selected>20s</option>
+            <option value="30">30s</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="card" id="quizAreaCard" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><strong id="mapelTitle">Matematika</strong><div style="color:var(--muted);font-size:12px" id="qProgress">Soal 1/20</div></div>
+          <div class="meta"><div id="timer">20</div></div>
+        </div>
+        <div id="qBox" style="margin-top:10px"></div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn ghost" id="prevBtn">‹ Sebelumnya</button>
+          <button class="btn ghost" id="nextBtn">Selanjutnya ›</button>
+          <button class="btn" id="submitBtn">Kirim & Selesai</button>
+        </div>
+      </section>
+
+      <section class="card" id="homeCard">
+        <h3>Perkembangan & Riwayat</h3>
+        <canvas id="chart"></canvas>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+          <div style="color:var(--muted);font-size:13px">Riwayat Terakhir</div>
+          <button class="btn ghost" id="resetBtn">Reset Data</button>
+        </div>
+        <div id="history"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Dialog konfirmasi -->
+  <div class="modal" id="modal"><div class="dialog" role="dialog" aria-modal="true"><h3 id="dlgTitle">Konfirmasi</h3><p id="dlgMsg">Pesan</p><div class="dlg-actions"><button class="dlg-btn ghost" id="dlgClose">Tutup</button><button class="dlg-btn primary" id="dlgNext">Lanjut</button></div></div></div>
+
+  <script>
+    /***** Util: generate 100 soal (5 mapel x 20 soal) with difficulty tags *****/
+    function genQuestions(){
+      const makeMathQ = (i)=>{
+        const dif = i<7? 'easy': i<14? 'med':'hard';
+        const a = Math.floor(Math.random()*20)+1; const b = Math.floor(Math.random()*12)+1;
+        const q = `${a} × ${b} = ?`;
+        const correct = a*b; const choices = shuffle([correct, correct+ (Math.floor(Math.random()*5)+1), Math.max(1,correct-(Math.floor(Math.random()*5)+1)), correct + (Math.floor(Math.random()*10)+6)]).slice(0,4);
+        const idx = choices.indexOf(correct);
+        return {id:'m'+i,q,choices,answer:idx,level:dif};
+      };
+      const makeBahasaQ=(i)=>{const dif=i<7?'easy':i<14?'med':'hard';const base=[['Antonim dari "besar"?',['kecil','tinggi','panjang','luas'],0],['Sinonim "cantik"?',['indah','jelek','buruk','ramai'],0],['Kata baku "aktifitas"?',['aktivitas','aktifitas','aktiviti','aktifi'],0]];const pick=base[i%base.length];return {id:'b'+i,q:pick[0],choices:pick[1],answer:pick[2],level:dif};};
+      const makeIpaQ=(i)=>{const dif=i<7?'easy':i<14?'med':'hard';const base=[['Air mendidih pada suhu?',['100°C','90°C','80°C','120°C'],0],['Planet terdekat Matahari?',['Merkurius','Venus','Bumi','Mars'],0],['Bagian tumbuhan menyerap air?',['Akar','Batang','Daun','Bunga'],0]];const pick=base[i%base.length];return {id:'i'+i,q:pick[0],choices:pick[1],answer:pick[2]||0,level:dif};};
+      const makeIpsQ=(i)=>{const dif=i<7?'easy':i<14?'med':'hard';const base=[['Pulau terbesar di Indonesia?',['Kalimantan','Sumatra','Papua','Jawa'],0],['Ibu kota Indonesia?',['Jakarta','Bandung','Surabaya','Medan'],0],['Benua terbesar?',['Asia','Afrika','Eropa','Amerika'],0]];const pick=base[i%base.length];return {id:'s'+i,q:pick[0],choices:pick[1],answer:pick[2]||0,level:dif};};
+      const makeEngQ=(i)=>{const dif=i<7?'easy':i<14?'med':'hard';const base=[['Opposite of "hot"?',['Cold','Cool','Warm','Boil'],0],['"Cat" means?',['Kucing','Anjing','Burung','Ikan'],0],['"Good night" digunakan saat?',['Malam','Pagi','Siang','Sore'],0]];const pick=base[i%base.length];return {id:'e'+i,q:pick[0],choices:pick[1],answer:pick[2]||0,level:dif};};
+
+      const subjects = { 'Matematika':[], 'Bahasa Indonesia':[], 'IPA':[], 'IPS':[], 'Bahasa Inggris':[] };
+      for(let i=0;i<20;i++){ subjects['Matematika'].push(makeMathQ(i)); subjects['Bahasa Indonesia'].push(makeBahasaQ(i)); subjects['IPA'].push(makeIpaQ(i)); subjects['IPS'].push(makeIpsQ(i)); subjects['Bahasa Inggris'].push(makeEngQ(i)); }
+      return subjects;
+    }
+    function shuffle(arr){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+    const QUIZZES = genQuestions();
+
+    // App state
+    let subjectList = Object.keys(QUIZZES);
+    let currentSubject = subjectList[0];
+    let filteredQuestions = [];
+    let qIndex = 0;
+    let userAnswers = {}; // {qid:choiceIdx}
+    let timer = null; let timeLeft = 20;
+
+    // Elements
+    const subjectsEl = document.getElementById('subjects');
+    const levelSelect = document.getElementById('levelSelect');
+    const timeSelect = document.getElementById('timeSelect');
+    const quizAreaCard = document.getElementById('quizAreaCard');
+    const qBox = document.getElementById('qBox');
+    const mapelTitle = document.getElementById('mapelTitle');
+    const qProgress = document.getElementById('qProgress');
+    const timerEl = document.getElementById('timer');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const modal = document.getElementById('modal');
+    const dlgTitle = document.getElementById('dlgTitle');
+    const dlgMsg = document.getElementById('dlgMsg');
+    const dlgClose = document.getElementById('dlgClose');
+    const dlgNext = document.getElementById('dlgNext');
+    const chart = document.getElementById('chart');
+    const historyEl = document.getElementById('history');
+    const resetBtn = document.getElementById('resetBtn');
+
+    // Populate subjects
+    function renderSubjects(){ subjectsEl.innerHTML=''; subjectList.forEach(s=>{ const el=document.createElement('div'); el.className='subject'; el.tabIndex=0; el.innerHTML=`<strong>${s}</strong><div style="color:var(--muted);font-size:12px">${QUIZZES[s].length} soal</div>`; el.addEventListener('click', ()=>{ selectSubject(s); }); subjectsEl.appendChild(el); }); }
+
+    function selectSubject(s){ currentSubject=s; mapelTitle.innerText=s; prepareQuestions(); showQuiz(); }
+
+    function prepareQuestions(){ const lvl = levelSelect.value; let pool = QUIZZES[currentSubject].slice(); if(lvl!=='all'){ pool = pool.filter(q=>q.level === (lvl==='easy'?'easy':lvl==='med'?'med':'hard')); } filteredQuestions = shuffle(pool); qIndex=0; userAnswers={}; }
+
+    function showQuiz(){ document.getElementById('homeCard').style.display='none'; quizAreaCard.style.display='block'; renderQuestion(); }
+    function hideQuiz(){ quizAreaCard.style.display='none'; document.getElementById('homeCard').style.display='block'; }
+
+    function renderQuestion(){ clearTimer(); if(!filteredQuestions.length){ qBox.innerHTML='<div style="color:var(--muted)">Tidak ada soal untuk level ini.</div>'; return; } const q=filteredQuestions[qIndex]; qBox.innerHTML=''; qProgress.innerText=`Soal ${qIndex+1}/${filteredQuestions.length}`; const qEl=document.createElement('div'); qEl.className='question'; qEl.innerText=q.q; qBox.appendChild(qEl); const opts = document.createElement('div'); opts.className='options'; q.choices.forEach((c,idx)=>{ const b=document.createElement('div'); b.className='option'; b.tabIndex=0; b.innerText=c; if(userAnswers[q.id]===idx) b.classList.add('selected'); b.addEventListener('click', ()=>{ handleAnswer(q,idx); }); b.addEventListener('keydown', e=>{ if(e.key==='Enter') handleAnswer(q,idx); }); opts.appendChild(b); }); qBox.appendChild(opts); // start timer
+      timeLeft = parseInt(timeSelect.value); timerEl.innerText = timeLeft; timer = setInterval(()=>{ timeLeft--; timerEl.innerText = timeLeft; if(timeLeft<=0){ clearTimer(); showDialog('Waktu Habis','Kamu tidak menjawab tepat waktu. Jawaban dianggap tidak dijawab.', false, 'Lanjut'); } },1000);
+    }
+
+    function clearTimer(){ if(timer) { clearInterval(timer); timer=null; } }
+
+    function handleAnswer(q,choiceIdx){ // prevent double answer for same q
+      if(userAnswers[q.id] !== undefined) return; // already answered
+      clearTimer(); userAnswers[q.id]=choiceIdx; const correct = (choiceIdx === q.answer); showDialog(correct? 'Benar!' : 'Salah', correct? 'Jawabanmu benar.' : `Jawaban yang benar: ${q.choices[q.answer]}`, correct, 'Lanjut'); }
+
+    // dialog control
+    let dialogCallback=null;
+    function showDialog(title,msg,correct,nextText){ dlgTitle.innerText = title; dlgMsg.innerText = msg; dlgNext.innerText = nextText||'Lanjut'; modal.classList.add('open'); dialogCallback = ()=>{ modal.classList.remove('open'); // on next -> move to next question or end
+        if(qIndex < filteredQuestions.length-1){ qIndex++; renderQuestion(); } else { finishQuiz(); } }; }
+    dlgNext.addEventListener('click', ()=>{ if(dialogCallback) dialogCallback(); }); dlgClose.addEventListener('click', ()=>{ modal.classList.remove('open'); });
+
+    function finishQuiz(){ clearTimer(); // compute score
+      let correct=0; const total=filteredQuestions.length; filteredQuestions.forEach(q=>{ if(userAnswers[q.id]===q.answer) correct++; }); const score = total? Math.round((correct/total)*100):0; // store history
+      const hist = JSON.parse(localStorage.getItem('quiz_history_v1')||'[]'); hist.push({mapel:currentSubject,level:levelSelect.value,score,when:new Date().toISOString()}); localStorage.setItem('quiz_history_v1',JSON.stringify(hist)); renderHistory(); renderChart(); // show result inside dialog
+      showDialog('Kuis Selesai', `Skor kamu: ${score} (${correct}/${total})`, score>=80, 'Kembali ke Beranda'); dialogCallback = ()=>{ modal.classList.remove('open'); hideQuiz(); }; }
+
+    prevBtn.addEventListener('click', ()=>{ if(qIndex>0){ qIndex--; renderQuestion(); } }); nextBtn.addEventListener('click', ()=>{ if(qIndex < filteredQuestions.length-1){ qIndex++; renderQuestion(); } });
+
+    submitBtn.addEventListener('click', ()=>{ if(confirm('Kirim semua jawaban dan akhiri kuis?')) finishQuiz(); });
+
+    // history and chart
+    function renderHistory(){ const data = JSON.parse(localStorage.getItem('quiz_history_v1')||'[]'); if(!data.length){ historyEl.innerHTML = '<div style="color:var(--muted)">Belum ada riwayat.</div>'; return; } let html = '<table><thead><tr><th>Waktu</th><th>Pelajaran</th><th>Level</th><th>Nilai</th></tr></thead><tbody>'; data.slice(-12).reverse().forEach(d=>{ html += `<tr><td>${new Date(d.when).toLocaleString()}</td><td>${d.mapel}</td><td>${d.level}</td><td>${d.score}</td></tr>`; }); html += '</tbody></table>'; historyEl.innerHTML = html; }
+
+    function renderChart(){
+  const data = JSON.parse(localStorage.getItem('quiz_history_v1')||'[]');
+  const ctx = chart.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  chart.width = chart.clientWidth * dpr;
+  chart.height = chart.clientHeight * dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,chart.clientWidth,chart.clientHeight);
+
+  if(!data.length){
+    ctx.fillStyle='rgba(255,255,255,0.06)';
+    ctx.font='13px Inter, sans-serif';
+    ctx.fillText('Tidak ada data. Selesaikan kuis untuk melihat grafik.',12,24);
+    return;
+  }
+
+  const latest = {};
+  data.forEach(d=>{ latest[d.mapel] = d.score; });
+  const entries = subjectList.map(s => ({ mapel:s, score:latest[s]||0 }));
+
+  const padding = 10;
+  const barH = 12;       // lebih kecil
+  const gap = 10;        // jarak antar bar
+  const startX = 120;    // posisi bar mulai
+  const maxW = chart.clientWidth - 160;
+  let y = padding;
+
+  ctx.font = '12px Inter, sans-serif';
+
+  entries.forEach(en=>{
+    const { mapel, score } = en;
+    const w = (score/100)*maxW;
+
+    // teks nama mapel
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText(mapel, 12, y + 10);
+
+    // background bar
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    roundRect(ctx, startX, y, maxW, barH, 6);
+    ctx.fill();
+
+    // warna bar sesuai nilai
+    if(score >= 80) ctx.fillStyle = '#16a34a';   // hijau
+    else if(score >= 60) ctx.fillStyle = '#f59e0b'; // kuning
+    else ctx.fillStyle = '#ef4444';              // merah
+    roundRect(ctx, startX, y, Math.max(2,w), barH, 6);
+    ctx.fill();
+
+    // nilai teks
+    ctx.fillStyle = '#e6eef8';
+    ctx.fillText(score + '%', startX + maxW + 8, y + 10);
+
+    // 🏅 medali
+    let medal = '';
+    if(score >= 90) medal = '🥇';
+    else if(score >= 75) medal = '🥈';
+    else if(score >= 60) medal = '🥉';
+    if(medal){
+      ctx.font = '14px emoji';
+      ctx.fillText(medal, startX + maxW + 45, y + 10);
+      ctx.font = '12px Inter, sans-serif';
+    }
+
+    y += barH + gap;
+  });
+}
+
+document.getElementById('openHome').addEventListener('click', ()=>{ 
+  hideQuiz();
+});
+const openHomeBtn = document.getElementById('openHome');
+openHomeBtn.addEventListener('click', ()=>{ 
+  hideQuiz();
+  openHomeBtn.classList.add('clicked');
+  setTimeout(()=>openHomeBtn.classList.remove('clicked'), 400);
+});
+
+    function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+    resetBtn.addEventListener('click', ()=>{ if(confirm('Hapus semua riwayat nilai?')){ localStorage.removeItem('quiz_history_v1'); renderHistory(); renderChart(); alert('Riwayat terhapus'); } });
+
+    // initial
+    renderSubjects(); renderHistory(); renderChart();
+
+    // small helpers
+    document.getElementById('openHome').addEventListener('click', ()=>{ hideQuiz(); });
+    levelSelect.addEventListener('change', ()=>{ /* when level changes, if in quiz, reprepare */ });
+    timeSelect.addEventListener('change', ()=>{ /* applied on next question */ });
+
+    // ensure modal accessible close on escape
+    document.addEventListener('keydown', e=>{ if(e.key==='Escape') modal.classList.remove('open'); });
+
+  </script>
+</body>
+</html>
